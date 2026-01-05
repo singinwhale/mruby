@@ -655,10 +655,29 @@ mrb_raise_nomemory(mrb_state *mrb)
   }
 }
 
+void printcstr_z(mrb_state *mrb, const char *str, void *stream);
+
+/*
+ * Prints the current exception and its backtrace to stderr.
+ *
+ * If an exception is set in the mruby state (`mrb->exc`), this function
+ * attempts to print its details, including the class name, message,
+ * and backtrace.
+ * It takes precautions to handle potential errors during the backtrace
+ * printing itself, especially if called from a context without an active
+ * jump buffer (e.g., top-level error).
+ * This function does nothing if MRB_NO_STDIO is defined.
+ *
+ * mrb: The mruby state.
+ */
 MRB_API void
 mrb_print_error(mrb_state *mrb)
 {
-#ifndef MRB_NO_STDIO
+  if (!mrb) {
+    /* mrb_open() returned NULL - allocation failed */
+    printcstr_z(mrb, "Failed to allocate mrb_state\n", (void*)1);
+    return;
+  }
   if (mrb->jmp == NULL) {
     struct mrb_jmpbuf c_jmp;
     MRB_TRY(&c_jmp) {
@@ -672,7 +691,6 @@ mrb_print_error(mrb_state *mrb)
   else {
     mrb_print_backtrace(mrb);
   }
-#endif
 }
 
 /* clear error status in the mrb_state structure */

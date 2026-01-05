@@ -246,12 +246,69 @@ print_backtrace(mrb_state *mrb, struct RObject *exc, struct RBasic *ptr)
     fputc('\n', stderr);
   }
 }
+#else
+
+void printstr(mrb_state *mrb, mrb_value obj, void *stream);
+void printcstr(mrb_state *mrb, const char *str, size_t len, void *stream);
+void printcstr_z(mrb_state *mrb, const char *str, void *stream);
+MRB_API void
+print_backtrace(mrb_state *mrb, struct RObject *exc, struct RBasic *ptr)
+{
+  struct RArray *ary = NULL;
+  struct RBacktrace *bt = NULL;
+  mrb_int n = 0;
+  void* stderr = (void*)0x1;
+
+  if (ptr) {
+    if (ptr->tt == MRB_TT_ARRAY) {
+      ary = (struct RArray*)ptr;
+      n = ARY_LEN(ary);
+    }
+    else {
+      bt = (struct RBacktrace*)ptr;
+      n = (mrb_int)bt->len;
+    }
+  }
+
+  if (n != 0) {
+    mrb_value btline;
+
+    printcstr_z(mrb, "trace (most recent call last):\n", stderr);
+    for (mrb_int i=n-1; i>0; i--) {
+      if (ary) btline = ARY_PTR(ary)[i];
+      else btline = decode_location(mrb, &bt->locations[i]);
+      if (mrb_string_p(btline)) {
+        printstr(mrb, mrb_format(mrb, "\t[%d] ", (int)i), stderr);
+        printstr(mrb, btline, stderr);
+        printcstr_z(mrb, "\n", stderr);
+      }
+    }
+    if (ary) btline = ARY_PTR(ary)[0];
+    else btline = decode_location(mrb, &bt->locations[0]);
+    if (mrb_string_p(btline)) {
+      printstr(mrb, btline, stderr);
+      printcstr_z(mrb, ": ", stderr);
+    }
+  }
+  else {
+    printcstr_z(mrb, UNKNOWN_LOCATION ": ", stderr);
+  }
+
+  if (exc == mrb->nomem_err) {
+    printcstr_z(mrb, "Out of memory (NoMemoryError)\n", stderr);
+  }
+  else {
+    mrb_value output = mrb_exc_get_output(mrb, exc);
+    printstr(mrb, output, stderr);
+    printcstr_z(mrb, "\n", stderr);
+  }
+}
+#endif
 
 /* mrb_print_backtrace
 
    function to retrieve backtrace information from the last exception.
 */
-
 MRB_API void
 mrb_print_backtrace(mrb_state *mrb)
 {
@@ -261,9 +318,3 @@ mrb_print_backtrace(mrb_state *mrb)
 
   print_backtrace(mrb, mrb->exc, ((struct RException*)mrb->exc)->backtrace);
 }
-#else
-MRB_API void
-mrb_print_backtrace(mrb_state *mrb)
-{
-}
-#endif
