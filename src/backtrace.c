@@ -291,14 +291,14 @@ print_backtrace(mrb_state *mrb, struct RObject *exc, struct RBasic *ptr)
     }
   }
   else {
-    printcstr_z(mrb, UNKNOWN_LOCATION ": ", stderr);
+    printcstr_z(mrb, "(unknown):0: ", stderr);
   }
 
   if (exc == mrb->nomem_err) {
     printcstr_z(mrb, "Out of memory (NoMemoryError)\n", stderr);
   }
   else {
-    mrb_value output = mrb_exc_get_output(mrb, exc);
+    mrb_value output = mrb_exc_inspect(mrb, mrb_obj_value(exc));
     printstr(mrb, output, stderr);
     printcstr_z(mrb, "\n", stderr);
   }
