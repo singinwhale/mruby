@@ -175,6 +175,11 @@ binding_eval_error_check(mrb_state *mrb, struct mrb_parser_state *p, const char 
   }
 }
 
+MRB_API struct RProc*
+mrb_create_proc_from_string(mrb_state *mrb, const char *s, mrb_int len, mrb_value binding, const char *file, mrb_int line) {
+  return create_proc_from_string(mrb, s, len, binding, file, line);
+}
+
 #define LV_BUFFERS 8
 
 struct expand_lvspace {
